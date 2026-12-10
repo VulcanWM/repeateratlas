@@ -89,6 +89,14 @@ export default function Map(){
         <div className="relative w-screen h-screen">
             <div ref={container} className="w-full h-full"/>
 
+            <div className="absolute top-5 left-1/2 -translate-x-1/2 rounded-lg bg-white p-2 text-black text-lg shadow-lg font-bold">
+                <span>Map of Repeaters in the UK</span>
+            </div>
+
+            <div className="absolute bottom-6 right-6 rounded-lg bg-white p-1 shadow-lg text-black text-sm">
+                <span>Thank you to UKRepeaters for the data.</span>
+            </div>
+
             <div className="absolute bottom-6 left-4 rounded-lg bg-white p-4 shadow-lg text-black">
                 <h2 className="font-semibold mb-3">Bands</h2>
                 {Object.entries(BAND_COLORS).map(([band, color]) => (
