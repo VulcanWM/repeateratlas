@@ -10,7 +10,17 @@ import {BAND_COLORS, DEFAULT_BAND_COLOR} from "@/lib/bands";
 export default function Map(){
     const container = useRef<HTMLDivElement>(null);
 
-    const [toggledBands, setToggledBands] = useState<string[]>(["10M", "6M", "4M", "2M"]);
+    const [toggledBands, setToggledBands] = useState<string[]>(Object.keys(BAND_COLORS));
+    const mapRef = useRef<maplibregl.Map | null>(null);
+    const [mapLoaded, setMapLoaded] = useState<boolean>(true);
+
+    function toggleBand(band: string){
+        setToggledBands(prev =>
+            prev.includes(band)
+            ? prev.filter(x => x !== band)
+            : [...prev, band]
+        )
+    }
 
     useEffect(() => {
         if (!container.current) return;
@@ -21,6 +31,8 @@ export default function Map(){
             center: [-2.5, 54.5],
             zoom: 5
         });
+
+        mapRef.current = map;
 
         map.addControl(new maplibregl.NavigationControl());
 
@@ -49,6 +61,8 @@ export default function Map(){
                         "circle-stroke-color": "#ffffff"
                     }
                 })
+
+                setMapLoaded(true);
             } catch (error){
                 console.log(error);
             }
@@ -58,9 +72,37 @@ export default function Map(){
         return () => map.remove();
     }, []);
 
-    return <div ref={container} style={{
-        width: "100vw",
-        height: "100vh",
-        backgroundColor: "#ffffff"
-    }}/>
+    useEffect(() => {
+        const map = mapRef.current;
+
+        if (!map || !mapLoaded) return;
+        if (!map.getLayer("repeater-points")) return;
+
+        map.setFilter("repeater-points", [
+            "in",
+            ["get", "band"],
+            ["literal", toggledBands]
+        ])
+    }, [toggledBands, mapLoaded]);
+
+    return (
+        <div className="relative w-screen h-screen">
+            <div ref={container} className="w-full h-full"/>
+
+            <div className="absolute bottom-6 left-4 rounded-lg bg-white p-4 shadow-lg text-black">
+                <h2 className="font-semibold mb-3">Bands</h2>
+                {Object.entries(BAND_COLORS).map(([band, color]) => (
+                    <button key={band} onClick={() => toggleBand(band)}
+                        className={`flex items-center gap-2 py-1 ${
+                            toggledBands.includes(band) ? "opacity-100" : "opacity-40"
+                        }`}
+                    >
+                        <span className="w-12 h-6 rounded-full" style={{backgroundColor: color, color: "#ffffff"}}>
+                            {band}
+                        </span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    )
 }
