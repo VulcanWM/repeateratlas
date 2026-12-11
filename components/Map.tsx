@@ -63,6 +63,61 @@ export default function Map(){
                 })
 
                 setMapLoaded(true);
+
+                map.on("click", "repeater-points", (e) => {
+                    const feature = e.features?.[0];
+
+                    if (!feature || feature.geometry.type !== "Point") return;
+
+                    const coordinates = feature.geometry.coordinates.slice() as [number, number]
+                    const properties = feature.properties;
+
+                    const content = document.createElement("div");
+
+                    console.log(properties);
+
+                    const title = document.createElement("h3");
+                    title.textContent = properties.callsign;
+                    title.className = "font-bold text-base";
+                    content.appendChild(title);
+
+                    const frequency = document.createElement("p");
+                    frequency.textContent = properties.band;
+                    content.appendChild(frequency);
+
+                    const status = document.createElement("p");
+                    status.textContent = properties.status;
+                    content.appendChild(status);
+
+                    const location = document.createElement("p");
+                    location.textContent = properties.location;
+                    content.appendChild(location);
+
+                    const tx_frequency = document.createElement("p");
+                    tx_frequency.textContent = properties.tx;
+                    content.appendChild(tx_frequency);
+
+                    const rx_frequency = document.createElement("p");
+                    rx_frequency.textContent = properties.rx;
+                    content.appendChild(rx_frequency);
+
+                    const modes = document.createElement("p");
+                    modes.textContent = properties.modes;
+                    content.appendChild(modes);
+
+                    new maplibregl.Popup()
+                        .setLngLat(coordinates)
+                        .setDOMContent(content)
+                        .addTo(map)
+                })
+
+                map.on("mouseenter", "repeater-points", () => {
+                    map.getCanvas().style.cursor = "pointer";
+                })
+
+                map.on("mouseleave", "repeater-points", () => {
+                    map.getCanvas().style.cursor = "";
+                })
             } catch (error){
                 console.log(error);
             }
@@ -101,7 +156,7 @@ export default function Map(){
                 <h2 className="font-semibold mb-3">Bands</h2>
                 {Object.entries(BAND_COLORS).map(([band, color]) => (
                     <button key={band} onClick={() => toggleBand(band)}
-                        className={`flex items-center gap-2 py-1 ${
+                        className={`flex items-center gap-2 py-1 cursor-pointer ${
                             toggledBands.includes(band) ? "opacity-100" : "opacity-40"
                         }`}
                     >
