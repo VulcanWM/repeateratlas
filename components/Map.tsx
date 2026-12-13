@@ -6,13 +6,14 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { ExpressionSpecification } from "maplibre-gl";
 import {loadRepeaters} from "@/lib/repeaters";
 import {BAND_COLORS, DEFAULT_BAND_COLOR} from "@/lib/bands";
+import { createRepeaterPopup } from "@/lib/repeaterPopup";
 
 export default function Map(){
     const container = useRef<HTMLDivElement>(null);
 
     const [toggledBands, setToggledBands] = useState<string[]>(Object.keys(BAND_COLORS));
     const mapRef = useRef<maplibregl.Map | null>(null);
-    const [mapLoaded, setMapLoaded] = useState<boolean>(true);
+    const [mapLoaded, setMapLoaded] = useState<boolean>(false);
 
     function toggleBand(band: string){
         setToggledBands(prev =>
@@ -70,65 +71,13 @@ export default function Map(){
                     if (!feature || feature.geometry.type !== "Point") return;
 
                     const coordinates = feature.geometry.coordinates.slice() as [number, number]
-                    const properties = feature.properties;
 
-                    const content = document.createElement("div");
-                    content.className="w-50";
-
-                    const title = document.createElement("h3");
-                    title.textContent = properties.callsign;
-                    title.className = "font-bold text-base";
-                    content.appendChild(title);
-
-                    const info_div = document.createElement("div");
-                    info_div.className="flex justify-between w-full"
-                    content.appendChild(info_div);
-
-                    const frequency = document.createElement("span");
-                    frequency.textContent = properties.band;
-                    info_div.appendChild(frequency);
-
-                    const status = document.createElement("span");
-                    status.textContent = properties.status;
-                    if (properties.status == "OPERATIONAL"){
-                        status.style.color = "green";
-                    } else {
-                        status.style.color = "red";
-                    }
-                    info_div.appendChild(status);
-
-                    const hr = document.createElement("hr");
-                    hr.className="w-3/4 mx-auto my-2 border-gray-300";
-                    content.appendChild(hr);
-
-                    const location_div = document.createElement("div");
-                    location_div.className="flex justify-between w-full";
-                    content.appendChild(location_div);
-
-                    const elements = {
-                        "Location": properties.location,
-                        "TX Frequency": properties.tx + " MHz",
-                        "RX Frequency": properties.rx + " MHz",
-                        "Mode": properties.modes,
-                    };
-
-                    for (const property in elements){
-                        const property_div = document.createElement("div");
-                        property_div.className = "flex justify-between w-full";
-                        content.appendChild(property_div);
-
-                        const property_text = document.createElement("span");
-                        property_text.textContent = property + ": ";
-                        property_div.appendChild(property_text);
-
-                        const property_value = document.createElement("span");
-                        property_value.textContent = elements[property];
-                        property_div.appendChild(property_value);
-                    }
-
-                    new maplibregl.Popup()
+                    new maplibregl.Popup({
+                        maxWidth: "340px",
+                        className: "repeater-popup",
+                    })
                         .setLngLat(coordinates)
-                        .setDOMContent(content)
+                        .setDOMContent(createRepeaterPopup(feature.properties))
                         .addTo(map)
                 })
 
