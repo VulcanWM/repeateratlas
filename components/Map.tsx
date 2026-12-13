@@ -73,37 +73,58 @@ export default function Map(){
                     const properties = feature.properties;
 
                     const content = document.createElement("div");
-
-                    console.log(properties);
+                    content.className="w-50";
 
                     const title = document.createElement("h3");
                     title.textContent = properties.callsign;
                     title.className = "font-bold text-base";
                     content.appendChild(title);
 
-                    const frequency = document.createElement("p");
+                    const info_div = document.createElement("div");
+                    info_div.className="flex justify-between w-full"
+                    content.appendChild(info_div);
+
+                    const frequency = document.createElement("span");
                     frequency.textContent = properties.band;
-                    content.appendChild(frequency);
+                    info_div.appendChild(frequency);
 
-                    const status = document.createElement("p");
+                    const status = document.createElement("span");
                     status.textContent = properties.status;
-                    content.appendChild(status);
+                    if (properties.status == "OPERATIONAL"){
+                        status.style.color = "green";
+                    } else {
+                        status.style.color = "red";
+                    }
+                    info_div.appendChild(status);
 
-                    const location = document.createElement("p");
-                    location.textContent = properties.location;
-                    content.appendChild(location);
+                    const hr = document.createElement("hr");
+                    hr.className="w-3/4 mx-auto my-2 border-gray-300";
+                    content.appendChild(hr);
 
-                    const tx_frequency = document.createElement("p");
-                    tx_frequency.textContent = properties.tx;
-                    content.appendChild(tx_frequency);
+                    const location_div = document.createElement("div");
+                    location_div.className="flex justify-between w-full";
+                    content.appendChild(location_div);
 
-                    const rx_frequency = document.createElement("p");
-                    rx_frequency.textContent = properties.rx;
-                    content.appendChild(rx_frequency);
+                    const elements = {
+                        "Location": properties.location,
+                        "TX Frequency": properties.tx + " MHz",
+                        "RX Frequency": properties.rx + " MHz",
+                        "Mode": properties.modes,
+                    };
 
-                    const modes = document.createElement("p");
-                    modes.textContent = properties.modes;
-                    content.appendChild(modes);
+                    for (const property in elements){
+                        const property_div = document.createElement("div");
+                        property_div.className = "flex justify-between w-full";
+                        content.appendChild(property_div);
+
+                        const property_text = document.createElement("span");
+                        property_text.textContent = property + ": ";
+                        property_div.appendChild(property_text);
+
+                        const property_value = document.createElement("span");
+                        property_value.textContent = elements[property];
+                        property_div.appendChild(property_value);
+                    }
 
                     new maplibregl.Popup()
                         .setLngLat(coordinates)
