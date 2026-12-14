@@ -16,6 +16,9 @@ The website was built using Next.js, TypeScript, Tailwind CSS and MapLibre GL JS
 
 You can see it working at https://repeateratlas-uk.vercel.app/
 
+This is how it looks like:
+![image](public/output.png)
+
 ## Running locally
 
 Clone the repository, install the dependencies and start the development server:
