@@ -51,10 +51,10 @@ export async function loadRepeaters(): Promise<FeatureCollection<Point>> {
                 properties: {
                     id: row.id,
                     callsign: row.callsign,
-                    band: row.band,
+                    band: row.band?.trim().toUpperCase() || "UNKNOWN",
                     location: row.where,
-                    status: row.status,
-                    modes: row.modes,
+                    status: row.status?.trim().toUpperCase() || "UNKNOWN",
+                    modes: row.modes?.trim().toUpperCase() || "",
                     tx: row['TX MHz'],
                     rx: row['RX MHz']
                 }

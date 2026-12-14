@@ -5,22 +5,45 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { ExpressionSpecification } from "maplibre-gl";
 import {loadRepeaters} from "@/lib/repeaters";
-import {BAND_COLORS, DEFAULT_BAND_COLOR} from "@/lib/bands";
 import { createRepeaterPopup } from "@/lib/repeaterPopup";
+import type { FilterType, Filters } from "@/lib/filters";
+import { EMPTY_FILTERS, FILTER_COLORS, DEFAULT_COLOR } from "@/lib/filters";
 
 export default function Map(){
     const container = useRef<HTMLDivElement>(null);
 
-    const [toggledBands, setToggledBands] = useState<string[]>(Object.keys(BAND_COLORS));
     const mapRef = useRef<maplibregl.Map | null>(null);
     const [mapLoaded, setMapLoaded] = useState<boolean>(false);
 
-    function toggleBand(band: string){
-        setToggledBands(prev =>
-            prev.includes(band)
-            ? prev.filter(x => x !== band)
-            : [...prev, band]
-        )
+    const [filterType, setFilterType] = useState<FilterType>("band");
+    const [availableFilters, setAvailableFilters] = useState<Filters>(EMPTY_FILTERS)
+    const [selectedFilters, setSelectedFilters] = useState<Filters>(EMPTY_FILTERS)
+
+    function toggleFilter(type: FilterType, value: string){
+        setSelectedFilters(prev => ({
+            ...prev,
+            [type]: prev[type].includes(value)
+                ? prev[type].filter(x => x !== value)
+                : [...prev[type], value]
+        }))
+    }
+
+    function selectAll(type: FilterType) {
+        setSelectedFilters(prev => ({
+            ...prev,
+            [type]: availableFilters[type]
+        }));
+    }
+
+    function clearFilters(type: FilterType) {
+        setSelectedFilters(prev => ({
+            ...prev,
+            [type]: []
+        }));
+    }
+
+    function resetFilters() {
+        setSelectedFilters(availableFilters);
     }
 
     useEffect(() => {
@@ -41,6 +64,36 @@ export default function Map(){
             try {
                 const data = await loadRepeaters();
 
+                const bands = [...new Set(
+                    data.features.map(f => f.properties?.band)
+                )];
+
+                const statuses = [...new Set(
+                    data.features.map(f => f.properties?.status)
+                )]
+
+                const modes = [...new Set(
+                    data.features.flatMap(f => {
+                        const mode = String(f.properties?.modes || "");
+                        if (mode == ""){
+                            return ["UNKNOWN"];
+                        } else {
+                            return mode.split("");
+                        }
+                    })
+                )]
+
+                const filters: Filters = {
+                    band: bands,
+                    status: statuses,
+                    modes: modes,
+                }
+
+                setAvailableFilters(filters);
+                setSelectedFilters(filters);
+
+                console.log(filters);
+
                 map.addSource("repeaters", {
                     type: "geojson",
                     data
@@ -55,8 +108,8 @@ export default function Map(){
                         "circle-color": [
                             "match",
                             ["get", "band"],
-                            ...Object.entries(BAND_COLORS).flat(),
-                            DEFAULT_BAND_COLOR,
+                            ...Object.entries(FILTER_COLORS.band).flat(),
+                            DEFAULT_COLOR,
                         ] as unknown as ExpressionSpecification,
                         "circle-stroke-width": 1,
                         "circle-stroke-color": "#ffffff"
@@ -104,11 +157,35 @@ export default function Map(){
         if (!map.getLayer("repeater-points")) return;
 
         map.setFilter("repeater-points", [
-            "in",
-            ["get", "band"],
-            ["literal", toggledBands]
+            "all",
+            [
+                "in",
+                ["get", "band"],
+                ["literal", selectedFilters.band]
+            ],
+            [
+                "in",
+                ["get", "status"],
+                ["literal", selectedFilters.status],
+            ],
+            [
+                "any",
+                ...selectedFilters.modes.map((mode): ExpressionSpecification =>
+                    mode === "UNKNOWN"
+                        ? ["==", ["get", "modes"], ""]
+                        : ["in", mode, ["get", "modes"]]
+                )
+            ]
         ])
-    }, [toggledBands, mapLoaded]);
+    }, [selectedFilters, mapLoaded]);
+
+    const categories: FilterType[] = ["band", "status", "modes"];
+
+    const categoryLabels: Record<FilterType, string> = {
+        band: "Bands",
+        status: "Status",
+        modes: "Modes"
+    }
 
     return (
         <div className="relative w-screen h-screen">
@@ -123,15 +200,61 @@ export default function Map(){
             </div>
 
             <div className="absolute bottom-6 left-4 rounded-lg bg-white p-4 shadow-lg text-black">
-                <h2 className="font-semibold mb-3">Bands</h2>
-                {Object.entries(BAND_COLORS).map(([band, color]) => (
-                    <button key={band} onClick={() => toggleBand(band)}
+                <div className="flex gap-2 mb-4">
+                    {categories.map(category => (
+                        <button
+                            key={category}
+                            onClick={() => setFilterType(category)}
+                            className={`px-3 py-1 rounded-lg cursor-pointer ${
+                                filterType === category
+                                    ? "bg-blue-600 text-white"
+                                    : "bg-gray-200 text-black"
+                            }`}
+                        >
+                            {categoryLabels[category]}
+                        </button>
+                    ))}
+                </div>
+                <div className="flex gap-2 mb-3 text-sm">
+                    <button
+                        onClick={() => selectAll(filterType)}
+                        className="px-2 py-1 bg-gray-100 rounded cursor-pointer hover:bg-gray-200"
+                    >
+                        Select all
+                    </button>
+
+                    <button
+                        onClick={() => clearFilters(filterType)}
+                        className="px-2 py-1 bg-gray-100 rounded cursor-pointer hover:bg-gray-200"
+                    >
+                        Clear
+                    </button>
+
+                    <button
+                        onClick={resetFilters}
+                        className="px-2 py-1 bg-gray-100 rounded cursor-pointer hover:bg-gray-200"
+                    >
+                        Reset all
+                    </button>
+                </div>
+                {availableFilters[filterType].map(value => (
+                    <button
+                        key={value}
+                        onClick={() => toggleFilter(filterType, value)}
                         className={`flex items-center gap-2 py-1 cursor-pointer ${
-                            toggledBands.includes(band) ? "opacity-100" : "opacity-40"
+                            selectedFilters[filterType].includes(value)
+                                ? "opacity-100"
+                                : "opacity-40"
                         }`}
                     >
-                        <span className="w-12 h-6 rounded-full" style={{backgroundColor: color, color: "#ffffff"}}>
-                            {band}
+                        <span
+                            className="px-3 py-1 rounded-full"
+                            style={{
+                                backgroundColor: FILTER_COLORS[filterType][value] || DEFAULT_COLOR,
+                                color: "#ffffff"
+                            }}
+                        >
+                            {value}
                         </span>
                     </button>
                 ))}

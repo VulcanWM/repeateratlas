@@ -1,4 +1,4 @@
-import { BAND_COLORS, DEFAULT_BAND_COLOR } from "@/lib/bands";
+import { FILTER_COLORS, DEFAULT_COLOR } from "@/lib/filters";
 
 export function createRepeaterPopup(properties: Record<string, string>){
     const content = document.createElement("div");
@@ -14,7 +14,7 @@ export function createRepeaterPopup(properties: Record<string, string>){
     content.appendChild(info);
 
     const band = document.createElement("span");
-    const color = BAND_COLORS[properties.band] || DEFAULT_BAND_COLOR;
+    const color = FILTER_COLORS.band[properties.band] || DEFAULT_COLOR;
 
     band.textContent = properties.band.toLowerCase();
     band.className = "px-2.5 py-1 rounded-md font-semibold text-xs";
@@ -23,16 +23,9 @@ export function createRepeaterPopup(properties: Record<string, string>){
     info.appendChild(band);
 
     const status = document.createElement("span");
-    const operational = properties.status === "OPERATIONAL";
-
-    status.textContent = operational
-        ? "Operational"
-        : properties.status;
-
-    status.className = `text-xs font-medium ${
-        operational ? "text-green-700" : "text-slate-600"
-    }`
-
+    status.textContent = properties.status;
+    status.className = "text-xs font-medium";
+    status.style.color = FILTER_COLORS.status[properties.status] || DEFAULT_COLOR;
     info.appendChild(status);
 
     const location = document.createElement("p");
